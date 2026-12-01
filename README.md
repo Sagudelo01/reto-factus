@@ -1,58 +1,102 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# HALLTEC Electronic Invoicing
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel application that creates and validates Colombian electronic invoices through the
+[Factus](https://developers.factus.com.co/) API in sandbox mode. It handles OAuth against
+Factus, reads the numbering ranges, builds the customer and line items from the official
+reference tables, validates the invoice before the DIAN, and lets you view or download the
+resulting PDF. All calls to Factus run server-side from a single service class.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- OAuth against Factus with the access token cached (Laravel Cache) and refreshed or
+  re-authenticated automatically when it expires.
+- Numbering ranges read from the API so the invoice uses a valid range.
+- Customer form driven by the official catalogs: identification types, legal organization,
+  tributes, municipalities and payment form and method.
+- Invoice line items with quantity, price, discount and tax, with totals computed live and
+  recomputed authoritatively by Factus.
+- Create and validate the invoice before the DIAN, then show the number, CUFE and status.
+- View or download the invoice PDF (returned by Factus as base64 and streamed inline).
+- List of created invoices with their status and a link to each PDF.
+- Form Request validation, clear handling of API errors (validation, exhausted range,
+  invalid token), and empty and loading states.
+- Spanish, responsive and accessible interface.
+- A simple demo login (username and password from environment variables) gates the app.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Laravel 13 (PHP 8.3+) with Blade
+- Tailwind CSS v4 via Vite
+- Factus API (sandbox) for electronic invoicing
+- SQLite by default; any Laravel-supported database works
+- PHPUnit for tests, Pint for code style
 
-## Learning Laravel
+## Configuration
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Copy the example environment file and set your own values:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Then fill in the Factus and demo-login variables in `.env`:
 
-## Contributing
+```env
+FACTUS_BASE_URL=https://api-sandbox.factus.com.co
+FACTUS_CLIENT_ID=your_client_id
+FACTUS_CLIENT_SECRET=your_client_secret
+FACTUS_USERNAME=your_sandbox_email
+FACTUS_PASSWORD=your_sandbox_password
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+DEMO_AUTH_USERNAME=demo
+DEMO_AUTH_PASSWORD=change-me
+```
 
-## Code of Conduct
+Credentials are never committed. `.env` and `.claude/` are git-ignored.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Running locally
 
-## Security Vulnerabilities
+```bash
+composer install
+npm install && npm run build
+php artisan migrate
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Open `http://127.0.0.1:8000`, sign in with the demo credentials, and create an invoice.
+During development you can run `npm run dev` instead of building the assets.
 
-## License
+## Billing flow
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. The app requests an access token from Factus and caches it.
+2. It reads the numbering ranges (`GET /v2/numbering-ranges`) and uses a valid one.
+3. You fill in the customer (using the official catalogs) and the line items.
+4. The invoice is created and validated before the DIAN (`POST /v2/bills/validate`).
+5. The result shows the number, CUFE and status, with access to the PDF
+   (`GET /v2/bills/{number}/download-pdf`).
+
+## Reference data
+
+The small catalogs (identification types, legal organizations, tributes, taxes, payment
+forms and methods) live in `config/factus.php`. The large tables, municipalities and
+measurement units, are stored as JSON under `resources/catalogs/` exactly as published in
+the Factus documentation.
+
+## Tests and style
+
+```bash
+php artisan test
+vendor/bin/pint
+```
+
+The suite covers the totals logic, the `FactusClient` (with `Http::fake`, including token
+caching, the 401 retry and API error handling), the payload builder, and the create-invoice
+flow.
+
+## Deployment
+
+The project ships with a `Dockerfile` that builds the assets, installs dependencies and
+serves the app. On Railway, create a project from the repository, add the environment
+variables above (plus `APP_KEY`), and deploy. SQLite is used by default; switch
+`DB_CONNECTION` to Postgres if you want persistent storage across deploys.
