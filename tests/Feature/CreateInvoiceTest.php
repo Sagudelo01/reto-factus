@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class CreateInvoiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function validPayload(): array
+    {
+        return [
+            'numbering_range_id' => '389',
+            'reference_code' => 'FACT-TEST-1',
+            'document' => '01',
+            'payment_form' => '1',
+            'payment_method_code' => '10',
+            'customer' => [
+                'identification_document_code' => '13',
+                'identification' => '123456789',
+                'legal_organization_code' => '2',
+                'names' => 'Juan Pérez',
+                'tribute_code' => 'ZZ',
+                'email' => 'juan@test.co',
+            ],
+            'items' => [
+                ['code_reference' => 'A', 'name' => 'Producto A', 'quantity' => '2', 'price' => '1000', 'discount_rate' => '0', 'tax_rate' => '19', 'unit_measure_code' => '94', 'standard_code' => '999'],
+            ],
+        ];
+    }
+
+    public function test_guests_are_redirected_to_login(): void
+    {
+        $this->get(route('invoices.create'))->assertRedirect(route('login'));
+    }
+
+    public function test_it_creates_and_stores_a_validated_invoice(): void
+    {
+        Http::fake([
+            '*/oauth/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600, 'token_type' => 'Bearer']),
+            '*/v2/bills/validate' => Http::response([
+                'status' => 'OK',
+                'data' => [
+                    'reference_code' => 'FACT-TEST-1',
+                    'number' => 'SETP990000777',
+                    'cufe' => 'cufe-xyz',
+                    'is_validated' => true,
+                    'validated_at' => '30-11-2026 10:00:00 AM',
+                    'customer' => ['names' => 'Juan Pérez', 'identification' => '123456789'],
+                    'totals' => ['total' => 2380],
+                    'links' => ['public_url' => 'https://factus.test/x'],
+                ],
+            ]),
+        ]);
+
+        $response = $this->withSession(['demo_authenticated' => true])
+            ->post(route('invoices.store'), $this->validPayload());
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('invoices', [
+            'number' => 'SETP990000777',
+            'cufe' => 'cufe-xyz',
+            'is_validated' => true,
+        ]);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/v2/bills/validate')
+            && $request['items'][0]['taxes'][0]['rate'] === '19.00');
+    }
+
+    public function test_validation_errors_return_to_the_form(): void
+    {
+        $payload = $this->validPayload();
+        $payload['customer']['identification'] = '';
+
+        $response = $this->withSession(['demo_authenticated' => true])
+            ->post(route('invoices.store'), $payload);
+
+        $response->assertSessionHasErrors('customer.identification');
+    }
+}
