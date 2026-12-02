@@ -110,9 +110,38 @@ The suite covers the totals logic, the `FactusClient` (with `Http::fake`, includ
 caching, the 401 retry and API error handling), the payload builder, and the create-invoice
 flow.
 
-## Deployment
+## Deployment (Railway)
 
-The project ships with a `Dockerfile` that builds the assets, installs dependencies and
-serves the app. On Railway, create a project from the repository, add the environment
-variables above (plus `APP_KEY`), and deploy. SQLite is used by default; switch
-`DB_CONNECTION` to Postgres if you want persistent storage across deploys.
+The project ships with a `Dockerfile` (multi-stage: builds the assets, installs
+dependencies and serves the app) and a `railway.json` that points Railway at the
+Dockerfile and health-checks `/up`.
+
+Steps:
+
+1. On [Railway](https://railway.com), create a project from this repository. Railway
+   detects `railway.json` and builds with the Dockerfile.
+2. Generate an application key locally and copy the value:
+
+   ```bash
+   php artisan key:generate --show
+   ```
+
+3. Add these service variables in Railway:
+
+   | Variable | Value |
+   | --- | --- |
+   | `APP_KEY` | the `base64:...` value from the command above |
+   | `APP_URL` | your Railway URL once assigned |
+   | `FACTUS_BASE_URL` | `https://api-sandbox.factus.com.co` |
+   | `FACTUS_CLIENT_ID` | your Factus client id |
+   | `FACTUS_CLIENT_SECRET` | your Factus client secret |
+   | `FACTUS_USERNAME` | your Factus sandbox email |
+   | `FACTUS_PASSWORD` | your Factus sandbox password |
+   | `DEMO_AUTH_USERNAME` | a username for the demo login |
+   | `DEMO_AUTH_PASSWORD` | a password for the demo login |
+
+4. Deploy. The container runs the migrations on start and serves on Railway's `$PORT`.
+
+SQLite is used by default, so invoice history resets on each redeploy. Set
+`DB_CONNECTION=pgsql` with a Railway Postgres plugin (and its connection variables) for
+persistent storage.
