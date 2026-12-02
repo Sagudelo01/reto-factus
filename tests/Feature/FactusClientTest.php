@@ -35,7 +35,7 @@ class FactusClientTest extends TestCase
     {
         Http::fake([
             'factus.test/oauth/token' => Http::response($this->fakeToken()),
-            'factus.test/v2/numbering-ranges' => Http::response(['data' => [['id' => 8, 'prefix' => 'SETP']]]),
+            'factus.test/v2/numbering-ranges' => Http::response(['data' => ['data' => [['id' => 8, 'prefix' => 'SETP']]]]),
         ]);
 
         $ranges = $this->client()->numberingRanges();
@@ -85,7 +85,7 @@ class FactusClientTest extends TestCase
             'factus.test/oauth/token' => Http::response($this->fakeToken('fresh-token')),
             'factus.test/v2/numbering-ranges' => Http::sequence()
                 ->push(['message' => 'Unauthenticated'], 401)
-                ->push(['data' => [['id' => 1]]], 200),
+                ->push(['data' => ['data' => [['id' => 1]]]], 200),
         ]);
 
         $ranges = $this->client()->numberingRanges();
