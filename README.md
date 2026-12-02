@@ -20,14 +20,25 @@ resulting PDF. All calls to Factus run server-side from a single service class.
 - List of created invoices with their status and a link to each PDF.
 - Form Request validation, clear handling of API errors (validation, exhausted range,
   invalid token), and empty and loading states.
+- Guided form: required fields are marked, each field shows its conditions (identification
+  length by document type, NIT check digit, email format), and it validates live in Spanish
+  while you type. On submit, a summary links to every field that needs fixing, and Factus
+  errors are mapped to readable messages.
+- Light and dark theme with a toggle that respects the system preference and is remembered.
+- Subtle, professional motion (staggered reveals, hover and focus transitions, a submit
+  spinner and a discreet success tick), using only transform/opacity and respecting
+  `prefers-reduced-motion`.
 - Spanish, responsive and accessible interface.
 - A simple demo login (username and password from environment variables) gates the app.
 
 ## Screenshots
 
-Create invoice form, driven by the live numbering ranges and the official catalogs:
+Create invoice form, driven by the live numbering ranges and the official catalogs, with a
+guided layout and light/dark themes:
 
 ![Create invoice](docs/create.png)
+
+![Create invoice, dark theme](docs/create-dark.png)
 
 A validated invoice, with its number, CUFE and totals:
 
