@@ -112,4 +112,27 @@ class FactusClientTest extends TestCase
             $this->assertContains('El campo es obligatorio.', $e->flatErrors());
         }
     }
+
+    public function test_it_reads_validation_errors_nested_under_data(): void
+    {
+        Http::fake([
+            'factus.test/oauth/token' => Http::response($this->fakeToken()),
+            'factus.test/v2/bills/validate' => Http::response([
+                'status' => 'Validation error',
+                'message' => 'Error de validación',
+                'data' => [
+                    'message' => 'Error de validación',
+                    'errors' => ['customer.municipality_code' => ['El campo código municipio es obligatorio.']],
+                ],
+            ], 422),
+        ]);
+
+        try {
+            $this->client()->createInvoice(['reference_code' => 'REF-3']);
+            $this->fail('Expected FactusException was not thrown.');
+        } catch (FactusException $e) {
+            $this->assertArrayHasKey('customer.municipality_code', $e->errors);
+            $this->assertContains('Municipio: El campo código municipio es obligatorio.', $e->labeledErrors());
+        }
+    }
 }

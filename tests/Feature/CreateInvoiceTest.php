@@ -25,6 +25,7 @@ class CreateInvoiceTest extends TestCase
                 'names' => 'Juan Pérez',
                 'tribute_code' => 'ZZ',
                 'email' => 'juan@test.co',
+                'municipality_code' => '11001',
             ],
             'items' => [
                 ['code_reference' => 'A', 'name' => 'Producto A', 'quantity' => '2', 'price' => '1000', 'discount_rate' => '0', 'tax_rate' => '19', 'unit_measure_code' => '94', 'standard_code' => '999'],
@@ -79,5 +80,39 @@ class CreateInvoiceTest extends TestCase
             ->post(route('invoices.store'), $payload);
 
         $response->assertSessionHasErrors('customer.identification');
+    }
+
+    public function test_municipality_is_required(): void
+    {
+        $payload = $this->validPayload();
+        unset($payload['customer']['municipality_code']);
+
+        $this->withSession(['demo_authenticated' => true])
+            ->post(route('invoices.store'), $payload)
+            ->assertSessionHasErrors('customer.municipality_code');
+    }
+
+    public function test_dv_is_required_for_nit(): void
+    {
+        $payload = $this->validPayload();
+        $payload['customer']['identification_document_code'] = '31';
+        $payload['customer']['identification'] = '900123456';
+        $payload['customer']['legal_organization_code'] = '1';
+        $payload['customer']['company'] = 'ACME SAS';
+        unset($payload['customer']['dv']);
+
+        $this->withSession(['demo_authenticated' => true])
+            ->post(route('invoices.store'), $payload)
+            ->assertSessionHasErrors('customer.dv');
+    }
+
+    public function test_cedula_length_is_validated(): void
+    {
+        $payload = $this->validPayload();
+        $payload['customer']['identification'] = '123213123213'; // 12 digits
+
+        $this->withSession(['demo_authenticated' => true])
+            ->post(route('invoices.store'), $payload)
+            ->assertSessionHasErrors('customer.identification');
     }
 }

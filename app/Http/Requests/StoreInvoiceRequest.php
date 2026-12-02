@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,6 +11,33 @@ class StoreInvoiceRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v): void {
+            $doc = (string) $this->input('customer.identification_document_code');
+            $id = (string) $this->input('customer.identification');
+
+            if ($id === '') {
+                return;
+            }
+
+            $numericDocs = ['11', '12', '13', '31', '91'];
+            if (in_array($doc, $numericDocs, true) && ! ctype_digit($id)) {
+                $v->errors()->add('customer.identification', 'La identificación debe contener solo números para este tipo de documento.');
+
+                return;
+            }
+
+            if ($doc === '13' && (strlen($id) < 6 || strlen($id) > 10)) {
+                $v->errors()->add('customer.identification', 'La cédula de ciudadanía debe tener entre 6 y 10 dígitos.');
+            }
+
+            if ($doc === '31' && (strlen($id) < 9 || strlen($id) > 10)) {
+                $v->errors()->add('customer.identification', 'El NIT debe tener entre 9 y 10 dígitos.');
+            }
+        });
     }
 
     /**
@@ -26,8 +54,8 @@ class StoreInvoiceRequest extends FormRequest
             'payment_method_code' => ['required', Rule::in(array_keys(config('factus.payment_methods')))],
 
             'customer.identification_document_code' => ['required', Rule::in(array_keys(config('factus.identification_documents')))],
-            'customer.identification' => ['required', 'string', 'max:30'],
-            'customer.dv' => ['nullable', 'string', 'max:2'],
+            'customer.identification' => ['required', 'string', 'max:20'],
+            'customer.dv' => ['nullable', 'required_if:customer.identification_document_code,31', 'digits:1'],
             'customer.legal_organization_code' => ['required', Rule::in(array_keys(config('factus.legal_organizations')))],
             'customer.company' => ['nullable', 'required_if:customer.legal_organization_code,1', 'string', 'max:150'],
             'customer.names' => ['nullable', 'required_if:customer.legal_organization_code,2', 'string', 'max:150'],
@@ -35,7 +63,7 @@ class StoreInvoiceRequest extends FormRequest
             'customer.email' => ['nullable', 'email', 'max:150'],
             'customer.phone' => ['nullable', 'string', 'max:30'],
             'customer.address' => ['nullable', 'string', 'max:150'],
-            'customer.municipality_code' => ['nullable', 'string', 'max:10'],
+            'customer.municipality_code' => ['required', 'string', 'max:10'],
 
             'items' => ['required', 'array', 'min:1'],
             'items.*.code_reference' => ['required', 'string', 'max:50'],
@@ -58,6 +86,7 @@ class StoreInvoiceRequest extends FormRequest
             'required' => 'El campo :attribute es obligatorio.',
             'required_if' => 'El campo :attribute es obligatorio.',
             'numeric' => 'El campo :attribute debe ser un número.',
+            'digits' => 'El campo :attribute debe tener :digits dígito(s).',
             'email' => 'El correo electrónico no es válido.',
             'in' => 'El valor seleccionado en :attribute no es válido.',
             'array' => 'Debe agregar al menos un ítem a la factura.',
@@ -78,6 +107,8 @@ class StoreInvoiceRequest extends FormRequest
             'payment_method_code' => 'método de pago',
             'customer.identification_document_code' => 'tipo de documento',
             'customer.identification' => 'identificación',
+            'customer.dv' => 'DV',
+            'customer.municipality_code' => 'municipio',
             'customer.legal_organization_code' => 'tipo de persona',
             'customer.company' => 'razón social',
             'customer.names' => 'nombre',

@@ -11,6 +11,7 @@ use App\Services\InvoiceCalculator;
 use App\Services\InvoicePayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class InvoiceController extends Controller
@@ -53,10 +54,18 @@ class InvoiceController extends Controller
         try {
             $response = $factus->createInvoice($payload);
         } catch (FactusException $e) {
+            Log::warning('Factus invoice validation failed', [
+                'reference_code' => $data['reference_code'],
+                'status' => $e->status,
+                'message' => $e->getMessage(),
+                'errors' => $e->errors,
+            ]);
+
             return back()
                 ->withInput()
+                ->withErrors($e->errors)
                 ->with('error', $e->getMessage())
-                ->with('factus_errors', $e->flatErrors());
+                ->with('factus_errors', $e->labeledErrors());
         }
 
         $invoice = Invoice::fromFactusResponse($response);
