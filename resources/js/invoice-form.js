@@ -91,6 +91,11 @@ if (form) {
                 if (el) el.classList.toggle('border-rose-400', invalid);
                 if (invalid) ok = false;
             });
+            const disc = row.querySelector('[data-f="discount_rate"]');
+            const d = parseFloat(disc.value);
+            const badDisc = disc.value !== '' && (isNaN(d) || d < 0 || d > 100);
+            disc.classList.toggle('border-rose-400', badDisc);
+            if (badDisc) ok = false;
         });
         return ok;
     }
@@ -161,6 +166,20 @@ if (form) {
         btn.disabled = true;
         btn.querySelector('[data-spinner]').classList.remove('hidden');
         btn.querySelector('[data-label]').textContent = 'Enviando a la DIAN…';
+    });
+
+    // Summary links: scroll to, focus and highlight the field.
+    summary.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href^="#"]');
+        if (!link) return;
+        const el = document.getElementById(link.getAttribute('href').slice(1));
+        if (!el) return;
+        e.preventDefault();
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const focusable = el.matches('input, select, textarea') ? el : el.querySelector('input, select, textarea');
+        (focusable || el).focus({ preventScroll: true });
+        el.classList.add('field-highlight');
+        setTimeout(() => el.classList.remove('field-highlight'), 1800);
     });
 
     togglePerson();

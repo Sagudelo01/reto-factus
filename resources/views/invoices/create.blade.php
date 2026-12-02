@@ -13,6 +13,7 @@
         'customer.tribute_code' => 'Tributo', 'customer.identification_document_code' => 'Tipo de documento',
     ];
     $anchor = fn ($key) => 'f-'.str_replace(['.', '*'], '-', $key);
+    $linkable = ['numbering_range_id', 'reference_code', 'customer.identification', 'customer.dv', 'customer.names', 'customer.company', 'customer.email', 'customer.municipality_code', 'customer.tribute_code', 'customer.identification_document_code', 'customer.legal_organization_code', 'payment_form', 'payment_method_code'];
 @endphp
 
 @section('content')
@@ -32,8 +33,20 @@
         <p class="font-medium" data-summary-title>{{ session('error') ?? 'Hay campos por corregir:' }}</p>
         <ul class="mt-1 list-disc space-y-0.5 pl-5" data-summary-list>
             @foreach ($errors->getMessages() as $key => $messages)
+                @php
+                    $isItem = str_starts_with($key, 'items');
+                    $target = $isItem ? 'items-body' : $anchor($key);
+                    $canLink = $isItem || in_array($key, $linkable);
+                    $prefix = ($labels[$key] ?? null) ? $labels[$key].': ' : '';
+                @endphp
                 @foreach ($messages as $message)
-                    <li><a href="#{{ $anchor($key) }}" class="underline underline-offset-2">{{ ($labels[$key] ?? null) ? $labels[$key].': ' : '' }}{{ $message }}</a></li>
+                    <li>
+                        @if ($canLink)
+                            <a href="#{{ $target }}" class="font-medium underline underline-offset-2">{{ $prefix }}{{ $message }}</a>
+                        @else
+                            <span>{{ $prefix }}{{ $message }}</span>
+                        @endif
+                    </li>
                 @endforeach
             @endforeach
         </ul>

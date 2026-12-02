@@ -36,6 +36,12 @@ html {
     animation: rise 0.45s ease forwards;
 }
 
+.field-highlight {
+    box-shadow: 0 0 0 2px var(--color-rose-400);
+    border-radius: 8px;
+    transition: box-shadow 0.2s ease;
+}
+
 @keyframes shimmer {
     100% {
         transform: translateX(100%);
