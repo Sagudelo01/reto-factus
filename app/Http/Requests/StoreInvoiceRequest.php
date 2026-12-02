@@ -13,6 +13,13 @@ class StoreInvoiceRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'document' => $this->input('document', config('factus.defaults.document')),
+        ]);
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v): void {
@@ -101,6 +108,7 @@ class StoreInvoiceRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'document' => 'tipo de documento de la factura',
             'numbering_range_id' => 'rango de numeración',
             'reference_code' => 'código de referencia',
             'payment_form' => 'forma de pago',

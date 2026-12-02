@@ -82,6 +82,27 @@ class CreateInvoiceTest extends TestCase
         $response->assertSessionHasErrors('customer.identification');
     }
 
+    public function test_document_is_defaulted_when_the_form_omits_it(): void
+    {
+        Http::fake([
+            '*/oauth/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600, 'token_type' => 'Bearer']),
+            '*/v2/bills/validate' => Http::response([
+                'data' => ['reference_code' => 'FACT-TEST-1', 'number' => 'SETP990000888', 'is_validated' => true, 'totals' => ['total' => 2380]],
+            ], 201),
+        ]);
+
+        $payload = $this->validPayload();
+        unset($payload['document']);
+
+        $response = $this->withSession(['demo_authenticated' => true])
+            ->post(route('invoices.store'), $payload);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/v2/bills/validate')
+            && $request['document'] === '01');
+    }
+
     public function test_municipality_is_required(): void
     {
         $payload = $this->validPayload();

@@ -59,6 +59,7 @@ class FactusException extends RuntimeException
     }
 
     private const FIELD_LABELS = [
+        'document' => 'Tipo de documento de la factura',
         'numbering_range_id' => 'Rango de numeración',
         'reference_code' => 'Código de referencia',
         'customer.identification' => 'Identificación',
