@@ -29,7 +29,8 @@ class InvoiceController extends Controller
 
         try {
             $ranges = collect($factus->numberingRanges())
-                ->filter(fn (array $range): bool => ! ($range['is_expired'] ?? false))
+                ->filter(fn (array $range): bool => ! ($range['is_expired'] ?? false)
+                    && str_contains((string) ($range['document'] ?? ''), 'Factura de Venta'))
                 ->values()
                 ->all();
         } catch (FactusException $e) {

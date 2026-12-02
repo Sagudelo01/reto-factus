@@ -84,7 +84,7 @@ class FactusClient
             throw FactusException::fromResponse('No se pudieron obtener los rangos de numeración.', $response);
         }
 
-        return $response->json('data', []);
+        return $response->json('data.data', []);
     }
 
     /**
