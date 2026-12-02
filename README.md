@@ -23,6 +23,22 @@ resulting PDF. All calls to Factus run server-side from a single service class.
 - Spanish, responsive and accessible interface.
 - A simple demo login (username and password from environment variables) gates the app.
 
+## Screenshots
+
+Create invoice form, driven by the live numbering ranges and the official catalogs:
+
+![Create invoice](docs/create.png)
+
+A validated invoice, with its number, CUFE and totals:
+
+![Validated invoice](docs/invoice.png)
+
+Invoice list and demo login:
+
+![Invoice list](docs/invoices.png)
+
+![Login](docs/login.png)
+
 ## Stack
 
 - Laravel 13 (PHP 8.3+) with Blade
