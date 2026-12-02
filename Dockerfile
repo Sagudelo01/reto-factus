@@ -11,7 +11,7 @@ RUN npm run build
 FROM php:8.3-cli-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git unzip libzip-dev libicu-dev libonig-dev \
+        git unzip pkg-config libzip-dev libicu-dev libonig-dev libsqlite3-dev \
     && docker-php-ext-install -j"$(nproc)" bcmath intl zip pdo_sqlite \
     && rm -rf /var/lib/apt/lists/*
 
