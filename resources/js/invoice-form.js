@@ -1,0 +1,168 @@
+// Invoice form: dynamic items, live totals, guided validation in Spanish.
+
+const form = document.getElementById('invoice-form');
+if (form) {
+    const body = document.getElementById('items-body');
+    const template = document.getElementById('item-template');
+    const summary = document.getElementById('error-summary');
+    const summaryList = summary.querySelector('[data-summary-list]');
+    const summaryTitle = summary.querySelector('[data-summary-title]');
+    const personSelect = document.getElementById('legal_organization_code');
+    const docSelect = document.getElementById('identification_document_code');
+    const money = (n) => '$ ' + n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let index = body.querySelectorAll('[data-row]').length;
+
+    const input = (name) => form.querySelector(`[name="${name}"]`);
+    const digits = (s) => /^[0-9]+$/.test(s);
+
+    // name -> validator returning a Spanish error string or null.
+    const validators = {
+        'numbering_range_id': () => (input('numbering_range_id').value ? null : 'Selecciona un rango de numeración.'),
+        'reference_code': () => (input('reference_code').value.trim() ? null : 'Escribe un código de referencia.'),
+        'customer[identification]': () => {
+            const v = input('customer[identification]').value.trim();
+            const doc = docSelect.value;
+            if (!v) return 'La identificación es obligatoria.';
+            const numeric = ['11', '12', '13', '31', '91'].includes(doc);
+            if (numeric && !digits(v)) return 'Para este tipo de documento la identificación debe ser solo números.';
+            if (doc === '13' && (v.length < 6 || v.length > 10)) return 'La cédula debe tener entre 6 y 10 dígitos.';
+            if (doc === '31' && (v.length < 9 || v.length > 10)) return 'El NIT debe tener entre 9 y 10 dígitos.';
+            return null;
+        },
+        'customer[dv]': () => {
+            const v = input('customer[dv]').value.trim();
+            if (docSelect.value === '31' && !v) return 'El NIT requiere dígito de verificación (DV).';
+            if (v && !/^[0-9]$/.test(v)) return 'El DV debe ser un solo dígito.';
+            return null;
+        },
+        'customer[names]': () => {
+            if (personSelect.value !== '2') return null;
+            return input('customer[names]').value.trim() ? null : 'El nombre es obligatorio para persona natural.';
+        },
+        'customer[company]': () => {
+            if (personSelect.value !== '1') return null;
+            return input('customer[company]').value.trim() ? null : 'La razón social es obligatoria para persona jurídica.';
+        },
+        'customer[email]': () => {
+            const v = input('customer[email]').value.trim();
+            if (!v) return null;
+            return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? null : 'El correo no tiene un formato válido (nombre@dominio.com).';
+        },
+        'customer[municipality_code]': () => (input('customer[municipality_code]').value ? null : 'Selecciona un municipio.'),
+    };
+
+    const keyOf = (name) => name.replace(/\[/g, '.').replace(/\]/g, '').replace(/^\./, '').replace(/\.\./g, '.');
+
+    function showFieldError(name, message) {
+        const field = input(name);
+        const span = form.querySelector(`[data-err-for="${keyOf(name)}"]`);
+        if (field) field.classList.toggle('border-rose-400', Boolean(message));
+        if (span) {
+            span.textContent = message || '';
+            span.classList.toggle('hidden', !message);
+        }
+    }
+
+    function validateField(name) {
+        const message = validators[name] ? validators[name]() : null;
+        showFieldError(name, message);
+        return message;
+    }
+
+    Object.keys(validators).forEach((name) => {
+        const el = input(name);
+        if (el) {
+            el.addEventListener('blur', () => validateField(name));
+            el.addEventListener('input', () => validateField(name));
+            el.addEventListener('change', () => validateField(name));
+        }
+    });
+    docSelect.addEventListener('change', () => {
+        validateField('customer[identification]');
+        validateField('customer[dv]');
+    });
+
+    function itemsValid() {
+        let ok = true;
+        body.querySelectorAll('[data-row]').forEach((row) => {
+            ['code_reference', 'name', 'quantity', 'price'].forEach((f) => {
+                const el = row.querySelector(`[data-f="${f}"], [name$="[${f}]"]`);
+                const invalid = !el || el.value.trim() === '' || ((f === 'quantity' || f === 'price') && !(parseFloat(el.value) >= (f === 'quantity' ? 0.01 : 0)));
+                if (el) el.classList.toggle('border-rose-400', invalid);
+                if (invalid) ok = false;
+            });
+        });
+        return ok;
+    }
+
+    function recalc() {
+        let taxable = 0, tax = 0;
+        body.querySelectorAll('[data-row]').forEach((row) => {
+            const q = parseFloat(row.querySelector('[data-f="quantity"]').value) || 0;
+            const p = parseFloat(row.querySelector('[data-f="price"]').value) || 0;
+            const d = parseFloat(row.querySelector('[data-f="discount_rate"]').value) || 0;
+            const t = parseFloat(row.querySelector('[data-f="tax_rate"]').value) || 0;
+            const base = q * p * (1 - d / 100);
+            taxable += base;
+            tax += base * t / 100;
+            row.querySelector('[data-line-total]').textContent = money(base + base * t / 100);
+        });
+        form.querySelector('[data-total="taxable"]').textContent = money(taxable);
+        form.querySelector('[data-total="tax"]').textContent = money(tax);
+        form.querySelector('[data-total="total"]').textContent = money(taxable + tax);
+    }
+
+    document.getElementById('add-item').addEventListener('click', () => {
+        body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', index++));
+        recalc();
+    });
+    body.addEventListener('input', recalc);
+    body.addEventListener('click', (e) => {
+        if (e.target.closest('[data-remove]') && body.querySelectorAll('[data-row]').length > 1) {
+            e.target.closest('[data-row]').remove();
+            recalc();
+        }
+    });
+
+    function togglePerson() {
+        document.querySelectorAll('[data-person]').forEach((el) => {
+            el.hidden = el.getAttribute('data-person') !== personSelect.value;
+        });
+    }
+    personSelect.addEventListener('change', () => {
+        togglePerson();
+        validateField('customer[names]');
+        validateField('customer[company]');
+    });
+
+    form.addEventListener('submit', (e) => {
+        const problems = [];
+        Object.keys(validators).forEach((name) => {
+            const message = validateField(name);
+            if (message) problems.push({ anchor: input(name).id, text: message });
+        });
+        if (!itemsValid()) {
+            problems.push({ anchor: 'items-body', text: 'Completa el código, la descripción, la cantidad y el precio de cada ítem.' });
+        }
+
+        if (problems.length) {
+            e.preventDefault();
+            summaryTitle.textContent = 'Corrige los siguientes campos:';
+            summaryList.innerHTML = problems
+                .map((p) => `<li><a class="underline underline-offset-2" href="#${p.anchor}">${p.text}</a></li>`)
+                .join('');
+            summary.classList.remove('hidden');
+            summary.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            summary.focus();
+            return;
+        }
+
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.querySelector('[data-spinner]').classList.remove('hidden');
+        btn.querySelector('[data-label]').textContent = 'Enviando a la DIAN…';
+    });
+
+    togglePerson();
+    recalc();
+}
