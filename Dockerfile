@@ -32,6 +32,9 @@ RUN composer dump-autoload --optimize \
 
 ENV APP_ENV=production \
     APP_DEBUG=false \
+    SESSION_DRIVER=file \
+    CACHE_STORE=database \
+    QUEUE_CONNECTION=sync \
     DB_CONNECTION=sqlite \
     DB_DATABASE=/app/database/database.sqlite
 
