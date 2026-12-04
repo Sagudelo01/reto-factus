@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Invoice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -135,5 +136,33 @@ class CreateInvoiceTest extends TestCase
         $this->withSession(['demo_authenticated' => true])
             ->post(route('invoices.store'), $payload)
             ->assertSessionHasErrors('customer.identification');
+    }
+
+    public function test_export_returns_csv_with_invoices(): void
+    {
+        Invoice::create(['reference_code' => 'R1', 'number' => 'SETP1', 'is_validated' => true, 'customer_name' => 'Ana', 'total' => 100]);
+
+        $response = $this->withSession(['demo_authenticated' => true])->get(route('invoices.export'));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'text/csv;charset=utf-8');
+        $this->assertStringContainsString('SETP1', $response->getContent());
+    }
+
+    public function test_duplicate_redirects_to_create_with_prefilled_input(): void
+    {
+        $invoice = Invoice::create([
+            'reference_code' => 'R2', 'number' => 'SETP2', 'is_validated' => true, 'total' => 50,
+            'api_response' => ['data' => [
+                'customer' => ['identification' => '123', 'names' => 'Ana', 'municipality' => ['code' => '11001']],
+                'items' => [['name' => 'X', 'quantity' => '1', 'price' => '10', 'taxes' => [['rates' => [['rate' => '19.00']]]], 'unit_measure' => ['code' => '94'], 'standard_code' => ['code' => '999']]],
+            ]],
+        ]);
+
+        $response = $this->withSession(['demo_authenticated' => true])->post(route('invoices.duplicate', $invoice));
+
+        $response->assertRedirect(route('invoices.create'));
+        $response->assertSessionHasInput('customer.identification', '123');
+        $response->assertSessionHasInput('items.0.tax_rate', '19.00');
     }
 }

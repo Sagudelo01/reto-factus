@@ -12,6 +12,8 @@ Route::middleware('demo.auth')->group(function (): void {
     Route::get('/', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/facturas/crear', [InvoiceController::class, 'create'])->name('invoices.create');
     Route::post('/facturas', [InvoiceController::class, 'store'])->name('invoices.store');
+    Route::get('/facturas/exportar', [InvoiceController::class, 'export'])->name('invoices.export');
+    Route::post('/facturas/{invoice}/duplicar', [InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
     Route::get('/facturas/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::get('/facturas/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
 });
