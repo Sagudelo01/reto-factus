@@ -1,20 +1,10 @@
-@php $cell = 'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 transition-colors focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'; @endphp
-<tr data-row class="border-t border-slate-100 align-top dark:border-slate-800">
-    <td class="py-2 pr-2">
-        <input name="items[{{ $i }}][code_reference]" data-f="code_reference" value="{{ $item['code_reference'] ?? '' }}" required aria-label="Código" class="w-24 {{ $cell }}">
-    </td>
-    <td class="py-2 pr-2">
-        <input name="items[{{ $i }}][name]" data-f="name" value="{{ $item['name'] ?? '' }}" required aria-label="Descripción" class="w-full min-w-[9rem] {{ $cell }}">
-    </td>
-    <td class="py-2 pr-2">
-        <input name="items[{{ $i }}][quantity]" data-f="quantity" value="{{ $item['quantity'] ?? '1' }}" type="number" step="0.01" min="0.01" required aria-label="Cantidad" class="w-20 text-right {{ $cell }}">
-    </td>
-    <td class="py-2 pr-2">
-        <input name="items[{{ $i }}][price]" data-f="price" value="{{ $item['price'] ?? '' }}" type="number" step="0.01" min="0" required aria-label="Precio" class="w-28 text-right {{ $cell }}">
-    </td>
-    <td class="py-2 pr-2">
-        <input name="items[{{ $i }}][discount_rate]" data-f="discount_rate" value="{{ $item['discount_rate'] ?? '0' }}" type="number" step="0.01" min="0" max="100" aria-label="Descuento" class="w-16 text-right {{ $cell }}">
-    </td>
+@php $cell = 'rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-fg transition-colors focus:border-accent focus:outline-none'; @endphp
+<tr data-row class="reveal border-t border-border align-top">
+    <td class="py-2 pr-2"><input name="items[{{ $i }}][code_reference]" data-f="code_reference" value="{{ $item['code_reference'] ?? '' }}" required aria-label="Código" class="w-24 {{ $cell }}"></td>
+    <td class="py-2 pr-2"><input name="items[{{ $i }}][name]" data-f="name" value="{{ $item['name'] ?? '' }}" required aria-label="Descripción" class="w-full min-w-[9rem] {{ $cell }}"></td>
+    <td class="py-2 pr-2"><input name="items[{{ $i }}][quantity]" data-f="quantity" value="{{ $item['quantity'] ?? '1' }}" type="number" step="0.01" min="0.01" required aria-label="Cantidad" class="w-20 text-right {{ $cell }}"></td>
+    <td class="py-2 pr-2"><input name="items[{{ $i }}][price]" data-f="price" value="{{ $item['price'] ?? '' }}" type="number" step="0.01" min="0" required aria-label="Precio" class="w-28 text-right {{ $cell }}"></td>
+    <td class="py-2 pr-2"><input name="items[{{ $i }}][discount_rate]" data-f="discount_rate" value="{{ $item['discount_rate'] ?? '0' }}" type="number" step="0.01" min="0" max="100" aria-label="Descuento" class="w-16 text-right {{ $cell }}"></td>
     <td class="py-2 pr-2">
         <select name="items[{{ $i }}][tax_rate]" data-f="tax_rate" aria-label="IVA" class="{{ $cell }}">
             @foreach ($catalogs->taxRates() as $rate)
@@ -31,7 +21,5 @@
         <input type="hidden" name="items[{{ $i }}][standard_code]" value="999">
     </td>
     <td class="py-2 pr-2 text-right tabular-nums" data-line-total>$ 0.00</td>
-    <td class="py-2 text-right">
-        <button type="button" data-remove aria-label="Eliminar ítem" class="rounded-md p-1 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40">✕</button>
-    </td>
+    <td class="py-2 text-right"><button type="button" data-remove aria-label="Eliminar ítem" class="rounded-md p-1 text-muted transition-colors hover:text-error">✕</button></td>
 </tr>
