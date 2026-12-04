@@ -24,7 +24,14 @@ resulting PDF. All calls to Factus run server-side from a single service class.
   length by document type, NIT check digit, email format), and it validates live in Spanish
   while you type. On submit, a summary links to every field that needs fixing, and Factus
   errors are mapped to readable messages.
-- Light and dark theme with a toggle that respects the system preference and is remembered.
+- Four professional themes (Obsidian & brass, Forest & bronze, Bordeaux & graphite, Midnight
+  & indigo), each with a light and dark mode, chosen from a header selector that is remembered;
+  built on CSS variables with AA contrast and custom SVG icons and selects.
+- Invoice management: a dashboard with totals (issued invoices, total billed, drafts), list
+  search, status filter and sorting, CSV export, local drafts (save, edit, duplicate, delete),
+  duplicate a validated invoice as a new draft, and local archiving (does not void at the DIAN).
+- A required-field progress bar with per-field status (pending or done), keyboard shortcut
+  (N for a new invoice), and a custom favicon.
 - Subtle, professional motion (staggered reveals, hover and focus transitions, a submit
   spinner and a discreet success tick), using only transform/opacity and respecting
   `prefers-reduced-motion`.
@@ -38,7 +45,9 @@ guided layout and light/dark themes:
 
 ![Create invoice](docs/create.png)
 
-![Create invoice, dark theme](docs/create-dark.png)
+The four themes (Obsidian, Forest, Bordeaux, Midnight):
+
+![Themes](docs/palettes.png)
 
 A validated invoice, with its number, CUFE and totals:
 
