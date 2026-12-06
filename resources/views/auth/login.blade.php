@@ -6,6 +6,18 @@
     <meta name="robots" content="noindex">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Ingresar · Facturación electrónica</title>
+    <meta name="description" content="Facturación electrónica con Laravel sobre la API de Factus: crea, valida y descarga facturas ante la DIAN.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Reto Factus — Facturación electrónica con Laravel">
+    <meta property="og:description" content="Crea, valida y descarga facturas electrónicas colombianas a través de la API de Factus (sandbox).">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ url('og-image.png') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Reto Factus — Facturación electrónica con Laravel">
+    <meta name="twitter:description" content="Crea, valida y descarga facturas electrónicas colombianas a través de la API de Factus (sandbox).">
+    <meta name="twitter:image" content="{{ url('og-image.png') }}">
     <script>
         (function () {
             try {
